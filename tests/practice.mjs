@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync,statSync} from 'node:fs';
 import {practicePacks} from '../dist/practice-data.js';
 import {practicePage,practiceShortcut,practiceLink} from '../dist/practice.js';
 import {teacherLink,teacherLocation,studentPages} from '../dist/navigation.js';
@@ -9,6 +10,16 @@ for(let i=1;i<=20;i++){
  assert.equal(p[12].split(';').length,3);for(const q of [...p[3],...p[5]])assert.ok(q.every(Boolean));
  globalThis.location={hash:'#practice/week-'+i};
  const html=practicePage();
+ const asset='week-'+String(i).padStart(2,'0');
+ for(const ext of ['mp3','pdf']){
+  const file=new URL('../dist/practice-assets/'+asset+'.'+ext,import.meta.url);
+  assert.ok(statSync(file).size>1000);
+  assert.ok(html.includes('/practice-assets/'+asset+'.'+ext));
+  const header=readFileSync(file).subarray(0,5);
+  if(ext==='pdf')assert.equal(header.toString(),'%PDF-');
+  else assert.ok(header.subarray(0,3).toString()==='ID3'||header[0]===255);
+ }
+ assert.match(html,/audio controls/);assert.doesNotMatch(html,/device's English text-to-speech/);
  for(const pattern of [/Listening lab/,/Reading room/,/Task 1/,/Task 2/,/Part 3/,/Teacher-led discussion/,/data-practice-quiz="listening"/,/data-practice-quiz="reading"/])assert.match(html,pattern);
  assert.equal(teacherLink('#practice/week-'+i),'#teacher/practice/week-'+i);
  location.hash='#teacher/practice/week-'+i;assert.match(practicePage(),new RegExp('Week '+i+' ·'));
