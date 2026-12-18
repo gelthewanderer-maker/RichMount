@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {practicePacks} from '../dist/practice-data.js';
+import {practicePage,practiceShortcut,practiceLink} from '../dist/practice.js';
+import {teacherLink,teacherLocation,studentPages} from '../dist/navigation.js';
+assert.equal(practicePacks.length,20);
+assert.equal(new Set(practicePacks.map(p=>p[0])).size,20);
+for(let i=1;i<=20;i++){
+ const p=practicePacks[i-1];assert.equal(p.length,13);assert.equal(p[3].length,3);assert.equal(p[5].length,3);assert.equal(p[6].length,9);
+ assert.equal(p[12].split(';').length,3);for(const q of [...p[3],...p[5]])assert.ok(q.every(Boolean));
+ globalThis.location={hash:'#practice/week-'+i};
+ const html=practicePage();
+ for(const pattern of [/Listening lab/,/Reading room/,/Task 1/,/Task 2/,/Part 3/,/Teacher-led discussion/,/data-practice-quiz="listening"/,/data-practice-quiz="reading"/])assert.match(html,pattern);
+ assert.equal(teacherLink('#practice/week-'+i),'#teacher/practice/week-'+i);
+ location.hash='#teacher/practice/week-'+i;assert.match(practicePage(),new RegExp('Week '+i+' ·'));
+}
+location.hash='#practice';assert.equal((practicePage().match(/Open Week \d+/g)||[]).length,20);
+assert.match(practiceLink(8),/#practice\/week-8/);assert.match(practiceShortcut(),/#practice/);
+assert.equal(studentPages.practice,'20-week practice');
+assert.equal(teacherLocation('#practice/week-21'),'#teacher/practice');
+console.log('Passed: 20 original practice lessons, all four skills, discussion, exact-key activities, and student/teacher navigation.');
