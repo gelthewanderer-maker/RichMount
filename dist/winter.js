@@ -4,9 +4,11 @@
   'use strict';
   const canvas=document.getElementById('richmountWinter');
   const toggle=document.getElementById('winterToggle');
-  if(!canvas||!toggle)return;
-  const ctx=canvas.getContext('2d');
-  if(!ctx)return;
+  const scene=document.getElementById('winterScene'), paradeCanvas=document.getElementById('winterParade');
+  if(!canvas||!toggle||!scene||!paradeCanvas)return;
+  const snowCtx=canvas.getContext('2d'),paradeCtx=paradeCanvas.getContext('2d');
+  if(!snowCtx||!paradeCtx)return;
+  let ctx=snowCtx;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const key='richmount-winter-effects-v1';
   function winterSeason(){
@@ -16,18 +18,21 @@
   let preference=null;
   try{preference=localStorage.getItem(key);}catch{}
   let enabled=preference==='on'||(preference!=='off'&&winterSeason());
-  let width=0,height=0,dpr=1,flakes=[],raf=0,last=0,elapsed=1.8,printPause=false;
+  let width=0,height=0,paradeWidth=0,paradeHeight=0,dpr=1,flakes=[],raf=0,last=0,elapsed=1.8,printPause=false;
   const rand=(a,b)=>a+(b-a)*Math.random();
   const state=toggle.querySelector('.winter-state');
   function size(){
     width=Math.max(1,canvas.clientWidth||innerWidth);height=Math.max(1,canvas.clientHeight||innerHeight);
     dpr=Math.min(devicePixelRatio||1,1.6);
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    const amount=Math.min(125,Math.max(36,Math.round(width*height/10500)));
+    snowCtx.setTransform(dpr,0,0,dpr,0,0);
+    paradeWidth=Math.max(1,paradeCanvas.clientWidth);paradeHeight=Math.max(1,paradeCanvas.clientHeight);
+    paradeCanvas.width=Math.round(paradeWidth*dpr);paradeCanvas.height=Math.round(paradeHeight*dpr);
+    paradeCtx.setTransform(dpr,0,0,dpr,0,0);
+    const amount=Math.min(150,Math.max(48,Math.round(width*height/9000)));
     flakes=Array.from({length:amount},()=>newFlake(true));
   }
-  function newFlake(randomY=false){return {x:rand(0,width),y:randomY?rand(0,height):rand(-35,-5),r:rand(1.1,3.9),speed:rand(23,64),drift:rand(-18,18),phase:rand(0,Math.PI*2),alpha:rand(.48,.83)};}
+  function newFlake(randomY=false){return {x:rand(0,width),y:randomY?rand(0,height):rand(-35,-5),r:rand(1.2,4.1),speed:rand(20,57),drift:rand(-18,18),phase:rand(0,Math.PI*2),alpha:rand(.54,.90)};}
   function circle(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();}
   function ellipse(x,y,rx,ry,color,rotate=0){ctx.beginPath();ctx.ellipse(x,y,rx,ry,rotate,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
   function path(points,color,stroke=null,weight=1.3){
@@ -58,91 +63,101 @@
     line([[x,y],[kneeX,kneeY],[footX,footY]],far?'#816044':'#80502d',far?3.1:4.2);
     line([[footX-1,footY],[footX+3.6,footY]],'#302a25',4);
   }
+  // Rounded, original storybook characters: big eyes, tiny hooves,
+  // soft fur details, rosy cheeks, and a bright red nose on the leader.
   function deer(x,y,phase,rudolph=false){
-    ctx.save();ctx.translate(x,y+Math.sin(phase)*2.4);
-    const fur='#9f633b',light='#ca9058',dark='#6b432f',cream='#f4d4aa';
-    leg(-18,6,phase+Math.PI,true);leg(16,6,phase,true);
-    // Tail, torso and chest.
-    path([[-27,-3],[-39,-11],[-36,-1],[-27,3]],dark);ellipse(-4,0,30,14,fur);
-    ellipse(-4,-4,23,7,light);ellipse(19,1,10,13,cream);
-    path([[16,7],[15,-7],[21,-24],[31,-30],[39,-25],[27,-4],[26,11]],fur);
-    ellipse(34,-25,13,9,fur,-.16);ellipse(44,-22,12,6,cream,.08);
-    path([[30,-30],[20,-38],[21,-27],[28,-24]],fur);path([[32,-32],[42,-41],[40,-30]],dark);
-    // Branched antlers in warm ivory with visible dark contour.
-    line([[30,-31],[26,-41],[26,-50],[21,-57]],'#5c4936',2.3);
-    line([[26,-42],[19,-47],[15,-46]],'#5c4936',1.8);
-    line([[26,-49],[31,-55],[31,-60]],'#5c4936',1.8);
-    line([[36,-33],[39,-43],[39,-51],[44,-58]],'#71563d',2.2);
-    line([[39,-44],[47,-47],[50,-52]],'#71563d',1.8);
-    line([[39,-51],[34,-57]],'#71563d',1.7);
-    circle(37,-26,2.4,'#252422');circle(37.6,-26.6,.8,'#fff');
-    circle(54,-23,rudolph?4.5:3.5,rudolph?'#d64046':'#382923');if(rudolph)circle(55,-24.2,1.3,'#ffb4ae');
-    // Harness, gold bell, and articulated near-side legs.
-    line([[17,-13],[26,0],[25,9]],'#b42c32',3.8);circle(25,2,3.5,'#e9b84e');
-    leg(-18,6,phase,false);leg(17,6,phase+Math.PI,false);
+    ctx.save();ctx.translate(x,y+Math.sin(phase)*2.8);
+    const fur='#ac7448',light='#dca870',dark='#714b36',cream='#f9dfb6';
+    leg(-16,7,phase+Math.PI,true);leg(12,7,phase,true);
+    ellipse(-29,-5,10,5,dark,-.55);ellipse(-33,-7,6,3,'#e5be88',-.55);
+    ellipse(-6,-1,28,16,fur);ellipse(-7,-5,23,9,light);
+    ellipse(14,3,11,13,cream);ellipse(22,-12,12,18,fur,.42);
+    // Plush, oversized head and ears.
+    ellipse(29,-28,20,17,fur,.10);
+    ellipse(13,-38,11,6,dark,.55);ellipse(13,-38,7,3.5,'#edb8a0',.55);
+    ellipse(41,-41,10,6,dark,-.55);ellipse(42,-41,6.3,3.3,'#edb8a0',-.55);
+    line([[22,-42],[17,-51],[17,-57],[12,-63]],'#755944',3.0);
+    line([[18,-53],[9,-54],[6,-59]],'#755944',2.4);
+    line([[17,-57],[22,-63]],'#755944',2.1);
+    line([[36,-42],[42,-51],[42,-58],[46,-64]],'#755944',3.0);
+    line([[42,-52],[49,-54],[53,-59]],'#755944',2.4);
+    line([[42,-58],[36,-63]],'#755944',2.1);
+    // Rounded muzzle and cheek with a happy little smile.
+    ellipse(43,-23,16,10,cream,.10);
+    ellipse(35,-34,6.8,8.4,'#fffcf5',.12);ellipse(37,-34,3.8,5.4,'#302722',.12);
+    circle(38,-36,1.7,'#fff');circle(36,-32,1,'#fff');
+    ellipse(29,-24,4.8,3.1,'#e8a29a',.15);
+    circle(57,-25,rudolph?6.0:4.2,rudolph?'#d93848':'#60402e');
+    if(rudolph){circle(58.5,-26.8,2,'#ffafb0');}else circle(58,-26,1,'#c18a68');
+    ctx.beginPath();ctx.moveTo(46,-18);ctx.quadraticCurveTo(50,-14,54,-19);ctx.strokeStyle='#986047';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.stroke();
+    // Festive red collar and bell.
+    line([[12,-13],[27,-7]],'#b72c42',6.4);line([[12,-14],[27,-8]],'#ee6371',2);circle(26,-5,4.9,'#d59b2b');circle(25,-6,2.7,'#ffe3a0');line([[24,-2],[28,-2]],'#98662c',1.2);
+    leg(-17,7,phase,false);leg(14,8,phase+Math.PI,false);
     ctx.restore();
   }
+
   function sleigh(x,y,phase){
     ctx.save();ctx.translate(x,y+Math.sin(phase*.65)*1.2);
-    // Curved gold runners, red sleigh with a hand-painted trim.
-    ctx.beginPath();ctx.moveTo(-54,24);ctx.quadraticCurveTo(-53,32,-42,33);ctx.lineTo(39,33);ctx.quadraticCurveTo(58,32,61,20);ctx.strokeStyle='#9e672d';ctx.lineWidth=5;ctx.lineCap='round';ctx.stroke();ctx.strokeStyle='#efbc5c';ctx.lineWidth=2.3;ctx.stroke();
-    line([[-33,20],[-33,31]],'#d6a34b',3);line([[27,20],[27,31]],'#d6a34b',3);
-    // Gift sack behind Santa.
-    ellipse(-31,-13,17,24,'#a47443',-.23);ellipse(-32,-28,11,8,'#b98d5a',-.12);
-    line([[-41,-26],[-26,-29]],'#e9be74',3);
-    // Santa in the seat: coat, belt, cheek, face, beard, traditional hat.
-    ellipse(3,-11,22,24,'#ac2637');ellipse(7,-13,17,23,'#c83142');
-    ellipse(-1,-21,8,13,'#e8ece6',-.15);
-    path([[-15,0],[23,0],[21,8],[-11,8]],'#342c2a');path([[5,-1],[14,-1],[14,7],[5,7]],'#daaa4e');path([[8,1],[11,1],[11,5],[8,5]],'#342c2a');
-    circle(9,-35,13,'#f5c6a0');ellipse(12,-29,13,9,'#f8faf7',.2);ellipse(11,-24,8,7,'#fff');
-    circle(17,-37,1.9,'#292723');circle(21,-33,3.1,'#e59f83');
-    // Hat leans backwards, trimmed in white.
-    path([[-4,-42],[1,-54],[-11,-64],[-23,-58],[-10,-54],[12,-55],[18,-43]],'#c72f40');
-    ellipse(7,-43,16,4.4,'#fff',.08);circle(-22,-58,5.1,'#fff');
-    // Forward arm and gloved hand holding the reins; the bend changes each stride.
-    const handY=-7+Math.sin(phase)*1.4;
-    line([[16,-19],[27,-13],[39,handY]],'#ab2637',10);
-    line([[31,-12],[35,-9]],'#fff',8);circle(40,handY,4.8,'#453832');
-    // Sleigh side covers lower body; gold edge and curled front.
-    ctx.beginPath();ctx.moveTo(-56,-9);ctx.quadraticCurveTo(-48,14,-32,18);ctx.lineTo(30,18);ctx.quadraticCurveTo(48,15,54,-1);ctx.lineTo(56,-8);ctx.quadraticCurveTo(45,1,37,1);ctx.lineTo(-41,1);ctx.closePath();
-    ctx.fillStyle='#a52538';ctx.fill();ctx.strokeStyle='#d8a645';ctx.lineWidth=2.7;ctx.stroke();
-    line([[-45,6],[-28,11],[23,11],[38,7]],'#edc56f',2.2);
-    circle(-28,10,1.8,'#f3d170');circle(0,10,1.8,'#f3d170');circle(25,10,1.8,'#f3d170');
+    // Rounded polished gold runners.
+    ctx.beginPath();ctx.moveTo(-56,23);ctx.quadraticCurveTo(-54,34,-40,34);ctx.lineTo(38,34);ctx.quadraticCurveTo(59,33,62,19);ctx.strokeStyle='#b27e36';ctx.lineWidth=5.6;ctx.lineCap='round';ctx.stroke();ctx.strokeStyle='#ffe394';ctx.lineWidth=2.4;ctx.stroke();
+    line([[-33,20],[-33,32]],'#d6a34b',3.6);line([[27,20],[27,32]],'#d6a34b',3.6);
+    // Soft gift sack and a small wrapped present behind Santa.
+    ellipse(-32,-14,21,26,'#a97848',-.24);ellipse(-33,-25,16,14,'#bb905c',-.20);
+    line([[-43,-30],[-27,-29]],'#edcc80',3.3);
+    path([[-49,-14],[-35,-14],[-35,2],[-49,2]],'#64a9a5');line([[-42,-14],[-42,2]],'#f5d16e',3);line([[-49,-7],[-35,-7]],'#f5d16e',3);
+    // Chibi Santa: cuddly round coat, big face, a fluffy beard, rosy cheeks.
+    ellipse(4,-10,24,24,'#a7253b');ellipse(9,-11,21,23,'#db4050');
+    ellipse(-2,-13,6,16,'#fff9f4',-.14);
+    path([[-17,0],[24,0],[22,7],[-13,7]],'#3e3131');path([[5,-1],[14,-1],[14,8],[5,8]],'#eaba56');path([[8,1],[11,1],[11,5],[8,5]],'#3e3131');
+    circle(7,-35,18,'#f7c8a6');circle(-10,-34,5,'#f7c8a6');
+    // Fluffy beard, sideburn and moustache.
+    circle(-5,-31,7,'#fffdfb');circle(2,-24,10,'#fffdfb');circle(11,-22,11,'#fffdfb');circle(18,-25,7,'#fffdfb');
+    ellipse(9,-31,7,3.4,'#fffdfb',-.25);ellipse(20,-31,6,3.1,'#fffdfb',.2);
+    circle(6,-39,2.5,'#352a29');circle(18,-39,2.5,'#352a29');
+    circle(6.7,-39.7,.85,'#fff');circle(18.6,-39.8,.85,'#fff');ellipse(-1,-34,4.2,2.7,'#ef9da1');ellipse(21,-34,4,2.6,'#ef9da1');circle(14,-34,4,'#e9aa89');
+    ctx.beginPath();ctx.arc(13,-27,4.2,.08,Math.PI-.08);ctx.strokeStyle='#ab645d';ctx.lineWidth=1.35;ctx.stroke();
+    // Santa's floppy cap has extra round white trim and pom-pom.
+    ctx.beginPath();ctx.moveTo(-9,-46);ctx.quadraticCurveTo(-5,-59,-18,-63);ctx.quadraticCurveTo(-12,-68,0,-61);ctx.quadraticCurveTo(20,-66,24,-45);ctx.closePath();ctx.fillStyle='#d9374c';ctx.fill();
+    ellipse(7,-45,18,5.4,'#fffdf9',.04);circle(-20,-62,6.5,'#fffdfb');circle(-22,-63,2.7,'#eef7fa');
+    const handY=-7+Math.sin(phase)*1.4;line([[16,-16],[29,-10],[39,handY]],'#d7374d',11);line([[31,-10],[35,-8]],'#fff9f4',8.5);circle(40,handY,5.4,'#514040');
+    // Red sled with gold edging and playful dots, lowered side leaves the face visible.
+    ctx.beginPath();ctx.moveTo(-56,-8);ctx.quadraticCurveTo(-49,15,-31,19);ctx.lineTo(31,19);ctx.quadraticCurveTo(49,15,55,-2);ctx.lineTo(57,-9);ctx.quadraticCurveTo(45,1,37,1);ctx.lineTo(-41,1);ctx.closePath();
+    ctx.fillStyle='#bd2f46';ctx.fill();ctx.strokeStyle='#e3bb62';ctx.lineWidth=2.9;ctx.stroke();
+    line([[-45,6],[-28,11],[23,11],[38,7]],'#ffe19a',2.2);
+    for(const px of [-28,-14,0,14,28])circle(px,10,1.6,'#f9d883');
     ctx.restore();
   }
   function parade(t){
-    // A short, quiet visit on a loop. Small on phones so it never hides the lesson.
-    const scale=width<540?.62:width<850?.78:.96;
-    const span=350*scale,speed=width<540?72:112;
-    const travel=(width+span+60)/speed,period=travel+4.5,cycle=t%period;
+    const scale=paradeWidth<540?.56:paradeWidth<850?.65:.73;
+    const span=355*scale,speed=paradeWidth<540?66:99;
+    const travel=(paradeWidth+span+65)/speed,period=travel+3.5,cycle=t%period;
     if(cycle>travel)return;
     const x=-span+55+cycle*speed;
-    const y=Math.min(107,Math.max(74,height*.125))+Math.sin(t*.8)*5;
-    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha=.95;
-    const step=t*8.7;
-    // Golden connecting traces behind the animals, then staggers of gallop.
-    line([[38,-8],[75,-4],[130,-3],[207,-3],[285,-3]],'#b78c46',1.65);
-    line([[38,-6],[72,4],[130,4],[207,4],[285,4]],'#c9954d',1.02);
-    deer(108,0,step+.65);deer(190,-2,step+1.65);deer(272,-4,step+2.8,true);
-    sleigh(0,3,step);
-    // Fine sparkling flecks behind the runner; entirely decorative.
-    for(let i=0;i<7;i++){const p=(t*.9+i/7)%1;ctx.globalAlpha=(1-p)*.65;circle(-55-p*50,25+Math.sin(i*2+t*3)*6,1.3+p*.7,'#f0c568');}
+    // The whole sleigh/antler silhouette stays inside the top strip.
+    const y=paradeHeight*.60+Math.sin(t*.8)*1.6;
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha=.99;
+    const step=t*8.2;
+    line([[38,-8],[75,-4],[130,-3],[207,-3],[285,-3]],'#be9552',1.8);
+    line([[38,-6],[72,4],[130,4],[207,4],[285,4]],'#d1aa67',1.1);
+    deer(108,0,step+.65);deer(192,-2,step+1.65);deer(276,-4,step+2.8,true);
+    sleigh(0,1,step);
+    for(let i=0;i<7;i++){const p=(t*.9+i/7)%1;ctx.globalAlpha=(1-p)*.80;circle(-55-p*45,24+Math.sin(i*2+t*3)*5,1.5+p*.7,'#f0c568');}
     ctx.restore();
   }
   function paint(now){
     if(!enabled||motion.matches||document.hidden||printPause){raf=0;last=0;return;}
     const dt=last?Math.min(.05,(now-last)/1000):0;last=now;elapsed+=dt;
-    ctx.clearRect(0,0,width,height);for(const f of flakes)snow(f,dt,elapsed);parade(elapsed);
+    ctx=snowCtx;ctx.clearRect(0,0,width,height);for(const f of flakes)snow(f,dt,elapsed);ctx=paradeCtx;ctx.clearRect(0,0,paradeWidth,paradeHeight);parade(elapsed);
     raf=requestAnimationFrame(paint);
   }
   function sync(){
     toggle.disabled=motion.matches;toggle.setAttribute('aria-pressed',String(enabled&&!motion.matches));state.textContent=enabled&&!motion.matches?'ON':'OFF';
     toggle.title=motion.matches?'Winter motion is disabled by your reduced-motion setting':enabled?'Pause snow and Santa':'Let it snow';
     const active=enabled&&!motion.matches&&!printPause;
-    canvas.hidden=!active;
+    canvas.hidden=!active;scene.hidden=!active;document.body.classList.toggle('winter-decorations',active);
     if(active&&!document.hidden){if(!raf){size();last=0;raf=requestAnimationFrame(paint);}}
     else if(raf){cancelAnimationFrame(raf);raf=0;last=0;}
-    if(!active)ctx.clearRect(0,0,width,height);
+    if(!active){snowCtx.clearRect(0,0,width,height);paradeCtx.clearRect(0,0,paradeWidth,paradeHeight);}
   }
   toggle.hidden=false;
   toggle.addEventListener('click',()=>{if(motion.matches)return;enabled=!enabled;try{localStorage.setItem(key,enabled?'on':'off');}catch{}sync();});
