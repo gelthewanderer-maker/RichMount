@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {randomUUID,webcrypto} from 'node:crypto';
 import vm from 'node:vm';
+import {printSheetCard,mockAnswerLink} from '../dist/practice.js';
 import catalog from '../course/catalog.json' with {type:'json'};
 import {courseActivity,courseActivities,courseMetadata,courseMarks,publicCourseValue,validateCourseSetting,buildCourseSubmissions} from '../server/course.mjs';
 import {createClassroomServer} from '../server/index.mjs';
@@ -91,15 +92,17 @@ const listeners={},windowListeners={},documentListeners={},capture={},node={addE
 const paperNode={innerHTML:'',querySelector:()=>null},audioNode={innerHTML:''};
 let clockNow=Date.now();class ClockDate extends Date{static now(){return clockNow;}}
 const browser={writingGuideHTML:()=>'Writing guide',draftToolsHTML:()=>'Draft tools',savedWritingText:(key,text)=>text,mountBookReader(){},stopBookReaders(){},openFloatingAudio:()=>false,floatingAudioOwner:()=>"",closeFloatingAudioSource(){},pauseFloatingAudio(){},coachHTML:()=>'',coachRevision:(key,text)=>text,coachReportId:()=>null,finalWritingConfirmation:()=>'',writingFeedbackHTML:()=>'',basicWritingReport:()=>({}),words,studentDocumentHTML,studentAudioHTML:()=>'',uploadSpeakingRecording:async()=>{},crypto:webcrypto,Date:ClockDate,Map,Set,Blob,URL,console,confirm:()=>true,navigator:{},setInterval(){},window:{addEventListener(type,fn){windowListeners[type]=fn;},MediaRecorder:null},location:{hash:'#course/week-1-mock'},document:{hidden:false,addEventListener(type,fn){documentListeners[type]=fn;},querySelector:s=>s==='#app'?node:s==='#courseListeningPaper'?paperNode:s==='#courseListeningPlayer'?audioNode:null,querySelectorAll:()=>[]},globalThis:{}};
-Object.assign(browser,{practiceShortcut:()=>'<a href="#practice">20-week practice</a>',practiceLink:week=>'<a href="#practice/week-'+week+'">Extra practice</a>'});
+Object.assign(browser,{printSheetCard,mockAnswerLink,practiceShortcut:()=>'<a href="#practice">20-week practice</a>',practiceLink:week=>'<a href="#practice/week-'+week+'">Extra practice</a>'});
 vm.createContext(browser);vm.runInContext(readFileSync(new URL('../dist/course.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'')+'\nglobalThis.testing={loadDetail,loadIndex,startMock,pauseMock,resumeMock,next,remainingTime,timerText,details:()=>details,drafts:()=>drafts,scope:()=>scope};',browser);
 const t=browser.globalThis.testing;
 browser.initCourse({studentId:()=>owner,studentName:()=>owner,storage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)},render:()=>renderCount++,studentRequest:async path=>path==='/api/student/course'?{weeks:catalog.weeks,activities:courseActivities(),submissions:[]}:{activity:publicCourseValue(courseActivity(path.split('/').at(-1))),setting:{published:true,dueDate:'',message:''},completed:[]},submissionStatus:()=>'',submissionResult:()=>null,queueSubmission:(id,p)=>{queued.push({id,p});return true;},flush:async()=>{},teacherStudents:()=>[],toast(){}});
 await t.loadIndex();browser.location.hash='#mock';const mockChoices=browser.coursePage('mock');
 assert.equal((mockChoices.match(/FULL PRACTICE MOCK/g)||[]).length,8,'The main Mock test route offers all eight uploaded tests.');
+for(let week=1;week<=8;week++)assert.ok(mockChoices.includes('/print-sheets/mock-week-'+String(week).padStart(2,'0')+'-answer-sheets.pdf'),'Each mock offers a printable answer pack');
 assert.ok(!mockChoices.includes('WRITING HOMEWORK'));assert.ok(!mockChoices.includes('SPEAKING HOMEWORK'));
 browser.location.hash='#course/week2-writing-hw';await t.loadDetail('week2-writing-hw');assert.match(browser.coursePage(),/Residents who selected each facility/);assert.match(browser.coursePage(),/Aged 60 and over/,'Table-based homework displays its actual figures and group labels.');
 browser.location.hash='#course/week-1-mock';await t.loadDetail('week-1-mock');
+assert.ok(browser.coursePage().includes('/print-sheets/mock-week-01-answer-sheets.pdf'));
 assert.ok(browser.coursePage().includes('Check uploaded recording'),'Students can check the original audio before starting.');
 browser.initCourse({studentId:()=>owner,storage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)},render(){},origin:()=> 'https://teacher.test',materialAccess:async id=>({url:'https://teacher.test/api/materials/file/'+id+'?ticket=test',title:'Mock paper'})});
 await listeners.click({target:{closest:()=>({dataset:{courseAction:'paper',file:'day05-book'}})}});assert.match(paperNode.innerHTML,/<canvas/);assert.ok(!paperNode.innerHTML.includes('<a '));

@@ -1,6 +1,7 @@
 import {studentTestSession,fixturePassword,forgetStudentTestSession} from './student-login.mjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {printSheetCard,mockAnswerLink,practiceShortcut,practiceLink} from '../dist/practice.js';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID,webcrypto} from 'node:crypto';
@@ -54,7 +55,7 @@ try{
 
 // Real saved-course state: each repeated week gets its own draft and recording scope.
 const owner=randomUUID(),memory=new Map(),listeners={},node={addEventListener:(type,fn)=>listeners[type]=fn,setAttribute(){}},key0=window.key,key8=weeklyWindow(config,first+56*day).key;
-const sandbox={openFloatingAudio:()=>false,floatingAudioOwner:()=>"",closeFloatingAudioSource(){},pauseFloatingAudio(){},console,Date,URL,Blob,crypto:webcrypto,setInterval(){},confirm:()=>true,words:()=>0,coachHTML:()=>'',coachRevision:(_,text)=>text,coachReportId:()=>null,finalWritingConfirmation:()=>'',writingFeedbackHTML:()=>'',basicWritingReport:()=>({}),studentDocumentHTML:()=>'',studentAudioHTML:()=>'',uploadSpeakingRecording:async()=>{},location:{hash:'#course/week-1-mock/'+key0},document:{hidden:false,querySelector:()=>node,querySelectorAll:()=>[],addEventListener(){}},navigator:{},window:{addEventListener(){}}};vm.createContext(sandbox);
+const sandbox={printSheetCard,mockAnswerLink,practiceShortcut,practiceLink,openFloatingAudio:()=>false,floatingAudioOwner:()=>"",closeFloatingAudioSource(){},pauseFloatingAudio(){},console,Date,URL,Blob,crypto:webcrypto,setInterval(){},confirm:()=>true,words:()=>0,coachHTML:()=>'',coachRevision:(_,text)=>text,coachReportId:()=>null,finalWritingConfirmation:()=>'',writingFeedbackHTML:()=>'',basicWritingReport:()=>({}),studentDocumentHTML:()=>'',studentAudioHTML:()=>'',uploadSpeakingRecording:async()=>{},location:{hash:'#course/week-1-mock/'+key0},document:{hidden:false,querySelector:()=>node,querySelectorAll:()=>[],addEventListener(){}},navigator:{},window:{addEventListener(){}}};vm.createContext(sandbox);
 const source=readFileSync(new URL('../dist/course.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/\bexport /g,'');vm.runInContext(source+'\nglobalThis.test={loadDetail,startMock,ensureHomework,processCourseExpiry,record,drafts:()=>drafts,details:()=>details};',sandbox);
 sandbox.initCourse({studentId:()=>owner,studentName:()=>owner,storage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value)},render(){},studentRequest:async path=>{const url=new URL(path,'https://student.test');return {activity:publicCourseValue(courseActivity(url.pathname.split('/').at(-1))),weeklyKey:url.searchParams.get('key')||key0,setting:{published:true},completed:[]};}});
 await sandbox.test.loadDetail('week-1-mock');sandbox.test.startMock(courseActivity('week-1-mock'));const original=sandbox.test.drafts()['week-1-mock@'+key0];original.responses.reading[1]='Saved answer';
