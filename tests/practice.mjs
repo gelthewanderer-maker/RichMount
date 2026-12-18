@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {practicePacks} from '../dist/practice-data.js';
-import {practicePage,practiceShortcut,practiceLink} from '../dist/practice.js';
+import {practicePage,practiceShortcut,practiceLink,printSheetCard,mockAnswerLink,weekAnswerLink} from '../dist/practice.js';
 import {teacherLink,teacherLocation,studentPages} from '../dist/navigation.js';
 assert.equal(practicePacks.length,20);
 assert.equal(new Set(practicePacks.map(p=>p[0])).size,20);
@@ -19,7 +19,11 @@ for(let i=1;i<=20;i++){
   if(ext==='pdf')assert.equal(header.toString(),'%PDF-');
   else assert.ok(header.subarray(0,3).toString()==='ID3'||header[0]===255);
  }
- assert.match(html,/audio controls/);assert.doesNotMatch(html,/device's English text-to-speech/);
+ assert.match(html,/audio controls/);
+ const sheetPath='week-'+String(i).padStart(2,'0')+'-answer-sheets.pdf';
+ assert.match(html,new RegExp('/print-sheets/'+sheetPath));
+ assert.match(weekAnswerLink(i),/download=/);
+ assert.equal(readFileSync(new URL('../dist/print-sheets/'+sheetPath,import.meta.url)).subarray(0,5).toString(),'%PDF-');assert.doesNotMatch(html,/device's English text-to-speech/);
  for(const pattern of [/Listening lab/,/Reading room/,/Task 1/,/Task 2/,/Part 3/,/Teacher-led discussion/,/data-practice-quiz="listening"/,/data-practice-quiz="reading"/])assert.match(html,pattern);
  assert.equal(teacherLink('#practice/week-'+i),'#teacher/practice/week-'+i);
  location.hash='#teacher/practice/week-'+i;assert.match(practicePage(),new RegExp('Week '+i+' ·'));
@@ -28,4 +32,9 @@ location.hash='#practice';assert.equal((practicePage().match(/Open Week \d+/g)||
 assert.match(practiceLink(8),/#practice\/week-8/);assert.match(practiceShortcut(),/#practice/);
 assert.equal(studentPages.practice,'20-week practice');
 assert.equal(teacherLocation('#practice/week-21'),'#teacher/practice');
+for(const file of ['listening-answer-sheet.pdf','reading-answer-sheet.pdf','writing-task-1-answer-sheet.pdf','writing-task-2-answer-sheet.pdf','speaking-notes-sheet.pdf','writing-continuation-sheet.pdf','full-test-answer-sheets.pdf',...Array.from({length:8},(_,i)=>'mock-week-'+String(i+1).padStart(2,'0')+'-answer-sheets.pdf')]){
+ assert.equal(readFileSync(new URL('../dist/print-sheets/'+file,import.meta.url)).subarray(0,5).toString(),'%PDF-');
+ assert.ok(printSheetCard().includes('/print-sheets/'+file));
+}
+for(let i=1;i<=8;i++)assert.match(mockAnswerLink(i),/download=/);
 console.log('Passed: 20 original practice lessons, all four skills, discussion, exact-key activities, and student/teacher navigation.');
