@@ -1,3 +1,4 @@
+import {practiceShortcut,practiceLink} from './practice.js?v=20261218';
 import {stopMaterialsMedia} from './materials.js?v=20261015-books1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const list=items=>`<ul>${(items||[]).map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`;
@@ -36,9 +37,9 @@ function stageHTML(lesson,role,index){
 export function guidedLessonPage(role='student'){
  syncOwner();const s=state[role],id=currentWeek();
  const head=`<div class="page-head"><div class="eyebrow">RICHMOUNT · LEARN & DISCUSS TOGETHER</div><h1>Weekly guided lessons.</h1><p>A clear discussion plan with your uploaded books, original audio, and ${role==='teacher'?'teaching PowerPoints':'guided activities'} for every week.</p></div>`;
- if(role==='student'&&!owner)return head+`<section class="card"><h2>Join your class to open the lessons.</h2><p>Use your individual class code to learn with Teacher Angelo.</p><a class="button" href="#class">Join your class →</a></section>`;
+ if(role==='student'&&!owner)return head+practiceShortcut()+`<section class="card"><h2>Join your class to open the lessons.</h2><p>Use your individual class code to learn with Teacher Angelo.</p><a class="button" href="#class">Join your class →</a></section>`;
  if(id&&!/^week-[1-8]$/.test(id))return head+`<section class="card"><h2>Choose a lesson from Weeks 1–8.</h2><a class="button" href="${href(role)}">All guided lessons</a></section>`;
- const wrapper=body=>`<section id="guidedLessons" data-guided-role="${role}" data-guided-week="${esc(id)}">${head}${body}</section>`;
+ const wrapper=body=>`<section id="guidedLessons" data-guided-role="${role}" data-guided-week="${esc(id)}">${head}${practiceShortcut(id?Number(id.split('-')[1]):0)}${body}</section>`;
  if(!s.index)return wrapper(`<section class="card" aria-live="polite">${s.indexError?`<p class="notice warm">${esc(s.indexError)}</p>${action('Try again','refresh')}`:'<h3>Opening your weekly lessons…</h3>'}</section>`);
  if(!id)return wrapper(`<div class="section-head"><p class="small muted">Seven discussion stages per week. Suggested 90-minute plan; adjust the pace or spread it across meetings.</p>${action('Refresh lessons','refresh')}</div><div class="guided-overview">${s.index.weeks.map(w=>`<a class="card guided-week-card" href="${href(role,'week-'+w.week)}"><span class="course-number">${String(w.week).padStart(2,'0')}</span><div class="eyebrow">WEEK ${w.week} · DAYS ${w.days[0]}–${w.days.at(-1)}</div><h2>${esc(w.title)}</h2><p>${esc(w.focus)}</p><div class="guided-counts"><span>${w.resources.books} books</span><span>${w.resources.audio} audio tracks</span>${role==='teacher'?`<span>${w.resources.slides} PPT guides</span>`:''}</div><strong>Open guided lesson →</strong></a>`).join('')}</div>`);
  const lesson=s.details.get(id);if(!lesson)return wrapper(weekLinks(role,s.index,id)+`<section class="card" aria-live="polite">${s.errors.has(id)?`<p class="notice warm">${esc(s.errors.get(id))}</p>${action('Try again','refresh')}`:'<h3>Opening this week’s discussion…</h3>'}</section>`);
