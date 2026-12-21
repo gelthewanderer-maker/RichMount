@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {practicePacks} from '../dist/practice-data.js';
+import {practiceAccents} from '../dist/practice-accents.js';
 import {practicePage,practiceShortcut,practiceLink,printSheetCard,mockAnswerLink,weekAnswerLink} from '../dist/practice.js';
 import {teacherLink,teacherLocation,studentPages} from '../dist/navigation.js';
 assert.equal(practicePacks.length,20);
+assert.equal(practiceAccents.length,20);
 assert.equal(new Set(practicePacks.map(p=>p[0])).size,20);
 for(let i=1;i<=20;i++){
  const p=practicePacks[i-1];assert.equal(p.length,13);assert.equal(p[3].length,3);assert.equal(p[5].length,3);assert.equal(p[6].length,9);
@@ -20,6 +22,12 @@ for(let i=1;i<=20;i++){
   else assert.ok(header.subarray(0,3).toString()==='ID3'||header[0]===255);
  }
  assert.match(html,/audio controls/);
+ const accent=practiceAccents[i-1];assert.equal(accent.week,i);assert.equal(accent.terms.length,3);
+ assert.ok(accent.turns.some(t=>t[1].startsWith('b'))&&accent.turns.some(t=>t[1].startsWith('a')));
+ assert.ok(html.includes(asset+'-accents.mp3'));assert.match(html,/British &amp; American English/);
+ assert.match(html,/uk-us-language-practice.pdf/);
+ assert.ok(statSync(new URL('../dist/practice-assets/'+asset+'-accents.mp3',import.meta.url)).size>1000);
+ 
  if(i===1){
   assert.match(html,/week-01-dialogue\.mp3/);
   assert.match(html,/Reload conversation/);
@@ -44,5 +52,6 @@ for(const file of ['listening-answer-sheet.pdf','reading-answer-sheet.pdf','writ
  assert.ok(printSheetCard().includes('/print-sheets/'+file));
 }
 for(let i=1;i<=8;i++)assert.match(mockAnswerLink(i),/download=/);
+assert.equal(readFileSync(new URL('../dist/practice-assets/uk-us-language-practice.pdf',import.meta.url)).subarray(0,5).toString(),'%PDF-');
 console.log('Passed: 20 original practice lessons, all four skills, discussion, exact-key activities, and student/teacher navigation.');
 
