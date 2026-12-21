@@ -37,7 +37,10 @@ assert.ok(!listeningPage.includes('reading-day'),'Listening keeps only its match
 assert.ok(materialsPage({role:'teacher',catalog:teacherCatalog}).includes('Teacher only'));
 assert.ok(materialsPage({role:'teacher',catalog:teacherCatalog}).includes('Download ↓'));
 assert.ok(!materialsPage({role:'teacher',catalog:teacherCatalog}).includes('Student access'),'Per-file access controls are removed.');
-assert.ok(!materialsPage({isConnected:true}).includes('data-material-open="download"'),'Students have viewing and playback actions only.');
+const readingDownloads=materialsPage({isConnected:true}).match(/data-material-open="download" data-material-id="([^"]+)"/g)||[];
+assert.equal(readingDownloads.length,39);
+assert.ok(readingDownloads.every(v=>v.includes('reading-day')));
+assert.ok(!listeningPage.includes('data-material-open="download"'));
 assert.ok(materialsPage({isConnected:true}).includes('Read document'));
 assert.ok(materialsPage({catalog:{lessons:[{day:1,title:'<img src=x onerror=alert(1)>',files:[]}],version:'test'}}).includes('&lt;img'));
 
@@ -228,6 +231,20 @@ try{
   const beforeDownload=bridgeCalls;
   for(const method of ['GET','HEAD'])assert.equal((await request(path(access.url)+'&download=1',{method})).status,403,'Student download requests are rejected.');
   assert.equal(bridgeCalls,beforeDownload,'Blocked downloads never reach private storage.');
+  const readingAccess=await (await request('/api/student/materials/reading-day01-book/access',{code})).json();
+  assert.equal(readingAccess.downloadAllowed,true);
+  const printable=await request(path(readingAccess.url)+'&download=1',{method:'HEAD'});
+  assert.equal(printable.status,200);assert.match(printable.headers.get('content-disposition'),/^attachment/);
+  assert.equal(printable.headers.get('content-type'),'application/pdf');
+  assert.equal(printable.headers.get('x-frame-options'),'DENY');
+  const printableRange=await request(path(readingAccess.url)+'&download=1',{range:'bytes=10-19'});
+  assert.equal(printableRange.status,206);assert.equal((await printableRange.arrayBuffer()).byteLength,10);
+  for(const id of ['reading-diagnostic-paper','reading-final-paper']){
+   const exam=await (await request('/api/student/materials/'+id+'/access',{code})).json();
+   assert.equal(exam.downloadAllowed,false);
+   assert.equal((await request(path(exam.url)+'&download=1',{method:'HEAD'})).status,403);
+  }
+
   const mismatch=await request(path(access.url).replace('/'+book.id+'?','/'+slide.id+'?'));assert.equal(mismatch.status,401);
   const before=bridgeCalls;student.active=0;assert.equal((await request(path(access.url))).status,401);assert.equal(bridgeCalls,before,'An archived student cannot keep using a file ticket.');student.active=1;
 
@@ -266,5 +283,6 @@ try{
   const memory=new Map(),client=createStudentSync({storage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value)},apiBase:base,fetcher:fetch});
   await client.join(code,fixturePassword);assert.equal((await client.fileAccess(book.id)).id,book.id,'The student client uses its class code to request file access.');
   const preflight=await request('/api/materials/file/'+book.id,{method:'OPTIONS'});assert.equal(preflight.status,204);assert.match(preflight.headers.get('access-control-allow-headers'),/Range/);assert.match(preflight.headers.get('access-control-allow-methods'),/HEAD/);
-  console.log('Passed: all 251 files, automatic access to 165 student resources, inline PDF copies, student download blocking, teacher downloads and Listening Lab, private guides, byte-range playback, expiry and inactive class codes.');
+  console.log('Passed: all 251 files, automatic access to 165 student resources, inline PDF copies, reading worksheet downloads and other student download blocking, teacher downloads and Listening Lab, private guides, byte-range playback, expiry and inactive class codes.');
 }finally{await new Promise(resolve=>server.close(resolve));}
+

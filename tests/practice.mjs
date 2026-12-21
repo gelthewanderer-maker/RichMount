@@ -35,6 +35,9 @@ for(let i=1;i<=20;i++){
   assert.ok(statSync(new URL('../dist/practice-assets/week-01-dialogue.mp3',import.meta.url)).size>1000);
  }else{assert.doesNotMatch(html,/week-01-dialogue\.mp3/);}
 
+ const readingPath=asset+'-reading.pdf';
+ assert.ok(html.includes('/practice-assets/'+readingPath));
+ assert.equal(readFileSync(new URL('../dist/practice-assets/'+readingPath,import.meta.url)).subarray(0,5).toString(),'%PDF-');
  const sheetPath='week-'+String(i).padStart(2,'0')+'-answer-sheets.pdf';
  assert.match(html,new RegExp('/print-sheets/'+sheetPath));
  assert.match(weekAnswerLink(i),/download=/);
@@ -55,3 +58,5 @@ for(let i=1;i<=8;i++)assert.match(mockAnswerLink(i),/download=/);
 assert.equal(readFileSync(new URL('../dist/practice-assets/uk-us-language-practice.pdf',import.meta.url)).subarray(0,5).toString(),'%PDF-');
 console.log('Passed: 20 original practice lessons, all four skills, discussion, exact-key activities, and student/teacher navigation.');
 
+
+for(const f of ['reading-weeks-01-20.pdf','reading-room-question-paper.pdf','reading-room-answer-key.pdf','reading-weekly-answer-key.pdf']){assert.equal(readFileSync(new URL('../dist/practice-assets/'+f,import.meta.url)).subarray(0,5).toString(),'%PDF-');assert.ok(printSheetCard('reading').includes(f));}

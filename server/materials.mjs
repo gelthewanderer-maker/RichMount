@@ -9,6 +9,9 @@ const files=new Map(catalog.lessons.flatMap(lesson=>lesson.files).concat(overrid
 const TTL=3*60*60;
 export class MaterialError extends Error{constructor(status,message){super(message);this.status=status;}}
 export const findMaterial=id=>files.get(id);
+// Limit student downloads to already-visible Reading lessons and practice PDFs.
+const studentReadingPrintIds=new Set(catalog.lessons.filter(l=>l.skill==='reading'&&['lesson','practice'].includes(l.type)).flatMap(l=>l.files.filter(f=>f.visibility==='student'&&f.kind==='document'&&f.mime==='application/pdf').map(f=>f.id)));
+export const studentReadingDownloadAllowed=id=>studentReadingPrintIds.has(id);
 // The two editable student papers already have matching PDF copies.
 // Students read those copies; teachers retain the editable originals.
 const studentViews={'day10-editable-book':'day10-book','final-editable-paper':'final-paper'};
@@ -62,3 +65,4 @@ export async function streamMaterial(req,res,file,config,download=false){
     await pipeline(Readable.fromWeb(response.body),res,{signal:controller.signal});
   }finally{clearTimeout(timer);res.removeListener('close',close);}
 }
+

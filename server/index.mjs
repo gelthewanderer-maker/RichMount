@@ -16,7 +16,7 @@ import {randomUUID} from 'node:crypto';
 import {CourseError,courseActivity,courseSettings,courseMetadata,courseOverride,validateCourseSetting,publicCourseValue,buildCourseSubmissions,courseReview} from './course.mjs';
 import {guidedLessonIndex,guidedLesson} from './lessons.mjs';
 import {AudioError,publicAudio,makeAudioTicket,readAudioTicket,audioTeacherValid,audioStudentAllowed,readAudioUpload,audioStorage,streamAudio} from './audio.mjs';
-import {MaterialError,slideOverrides,findMaterial,studentMaterialView,materialCatalog,makeMaterialTicket,readMaterialTicket,teacherTicketValid,streamMaterial} from './materials.mjs';
+import {MaterialError,slideOverrides,findMaterial,studentMaterialView,studentReadingDownloadAllowed,materialCatalog,makeMaterialTicket,readMaterialTicket,teacherTicketValid,streamMaterial} from './materials.mjs';
 import {validateSubmission,UUID} from './validation.mjs';
 import {verifyPassword,hashPassword,hashStudentPassword,studentVersion,validStudentCode,makeStudentSession,readStudentSession,digest,codeHash,makeCode,encryptCode,decryptCode,makeSession,validSession} from './security.mjs';
 
@@ -51,7 +51,7 @@ export function createClassroomServer(config){
     if(!file)fail(404,'Lesson file not found.');
     id=file.id;
     const access=makeMaterialTicket({id,role,subject,passwordHash:hash,secret:config.sessionSecret});
-    return {url:config.appOrigin+'/api/materials/file/'+id+'?ticket='+encodeURIComponent(access.ticket),expiresAt:access.expiresAt,id,title:file.title,filename:file.filename,kind:file.kind,size:file.size,...(role==='teacher'&&file.kind==='slides'?{slideOverrides:slideOverrides(id).map(f=>({page:f.page,...fileAccess(f.id,role,subject,hash)}))}:{})};
+    return {url:config.appOrigin+'/api/materials/file/'+id+'?ticket='+encodeURIComponent(access.ticket),expiresAt:access.expiresAt,id,title:file.title,filename:file.filename,kind:file.kind,size:file.size,downloadAllowed:role==='teacher'||studentReadingDownloadAllowed(id),...(role==='teacher'&&file.kind==='slides'?{slideOverrides:slideOverrides(id).map(f=>({page:f.page,...fileAccess(f.id,role,subject,hash)}))}:{})};
   }
   const sessionCookie=token=>'richmount_teacher='+token+'; Path=/; HttpOnly; SameSite=Strict; '+(config.secureCookies===false?'':'Secure; ')+'Max-Age='+(token?'28800':'0');
   async function body(req){
@@ -116,7 +116,7 @@ export function createClassroomServer(config){
         }else{
           const learner=(await store('students:by-id',{id:ticket.sub})).student;
           if(!learner||learner.active!==1||!teacherTicketValid(ticket,studentVersion(learner,await studentCredentials(learner))))fail(401,'This class code is not active. Ask your teacher to check it.');
-          if(url.searchParams.has('download'))fail(403,'Student materials are available for viewing and playback only.');
+          if(url.searchParams.has('download')&&(url.searchParams.get('download')!=='1'||!studentReadingDownloadAllowed(id)))fail(403,'Downloads are available only for student Reading lessons and practice PDFs.');
           if(!['application/pdf','audio/mpeg','video/mp4'].includes(file.mime))fail(403,'Open the PDF view of this document from Lesson materials.');
         }
         const download=url.searchParams.get('download')==='1';

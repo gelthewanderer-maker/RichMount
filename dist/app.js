@@ -1,4 +1,4 @@
-import {practicePage,practiceShortcut,initPractice,stopPracticeAudio,printSheetCard} from './practice.js?v=20261218';
+import {practicePage,practiceShortcut,initPractice,stopPracticeAudio,printSheetCard} from './practice.js?v=20261221-reading1';
 import {initLiveClassroom,liveTeacherHTML,mountLiveTeacher,notifyLiveActivity,liveConnectionChanged,endStudentLiveActivity} from './live-classroom.js?v=20261030-live1';
 import {createAnswerAutosave} from './answer-autosave.js?v=20261030-save1';
 import {initWritingStudio,flushWritingDrafts,writingGuideHTML,draftToolsHTML,savedWritingText} from './writing-studio.js?v=20261030-save1';
@@ -11,12 +11,12 @@ import {initStudentNotifications} from './notifications.js?v=20261015-books1';
 import {initCoaching,coachHTML,coachReportId,finalWritingConfirmation,writingFeedbackHTML,basicWritingReport,studentTaskBarHTML,studentDailyLearningHTML,studentNotificationState,refreshStudentTasks,coachingConnectionChanged} from './coaching.js?v=20261030-save1';
 import {initGuidedLessons,guidedLessonPage,mountGuidedLessons,guidedConnectionChanged} from './lessons.js?v=20261015-books1';
 import {studentPages,teacherPages,teacherLocation,teacherLink,teacherView,teacherNav} from './navigation.js?v=20261030-live1';
-import {initCourse,coursePage,mountCourse,liveCourseContext,courseConnectionChanged,stopCourseMedia,pauseCourseForAudio,teacherCourseHTML} from './course.js?v=20261030-live1';
+import {initCourse,coursePage,mountCourse,liveCourseContext,courseConnectionChanged,stopCourseMedia,pauseCourseForAudio,teacherCourseHTML} from './course.js?v=20261221-reading1';
 import {speakingAudioHTML,studentLibraryHTML,studentAudioHTML,uploadSpeakingRecording,stopClassAudio} from './audio.js?v=20261015-books1';
 import {readings,listenings,writingTasks,guides,speaking} from './data.js';
 import {checkGrammar,words} from './grammar.js';
 import {initClassroom,classroomPage,teacherPage,classroomSessionState,logoutClassroom,refreshWritingProgress,queueSubmission,cloudHistoryLabel,progressCloudHTML,studentName,studentId,isClassConnected,isTeacherSite,studentMaterialsPage,studentMaterialAccess,teacherMaterialAccess,classroomOrigin,ensureSpeakingSubmission,speakingSubmissionId,studentCourseRequest,teacherCourseRequest,courseSubmissionResult,courseSubmissionStatus,queueCourseSubmission,flushCourseSubmissions,teacherCourseStudents,openCourseInbox,queueBookSubmission} from './classroom.js?v=20261030-live1';
-import {materialsPage,initMaterials,mountMaterials,refreshMaterialsConnection,stopMaterialsMedia} from './materials.js?v=20261015-books1';
+import {materialsPage,initMaterials,mountMaterials,refreshMaterialsConnection,stopMaterialsMedia} from './materials.js?v=20261221-reading1';
 import {lessonMaterials} from './materials-data.js?v=20261012-coach1';
 import {vocabularyPage,initVocabulary} from './vocabulary.js?v=20261011-vocabulary2';
 const $=s=>document.querySelector(s), app=$('#app');
@@ -429,3 +429,4 @@ initMaterials({isConnected:isClassConnected,studentAccess:studentMaterialAccess,
 setInterval(paintDailyLearning,60000);
 document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)paintDailyLearning();});
 render();processExpiry();
+

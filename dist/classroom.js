@@ -3,10 +3,10 @@ import {bookGradesHTML,resetBookGrades} from './book-grades.js?v=20261015-books1
 import {writingFeedbackHTML,writingProgressHTML} from './coaching.js?v=20261030-save1';
 import {studentAudioHTML,teacherAudioHTML,teacherLibraryHTML,studentLibraryHTML,initClassAudio} from './audio.js?v=20261015-books1';
 import {CLASSROOM_API} from './classroom-config.js';
-import {materialsPage} from './materials.js?v=20261015-books1';
+import {materialsPage} from './materials.js?v=20261221-reading1';
 import {resetGuidedLessons,refreshGuidedLessons} from './lessons.js?v=20261015-books1';
 import {teacherPages,teacherTabs,teacherCourseViews,teacherLocation} from './navigation.js?v=20261030-live1';
-import {teacherCourseHTML,loadTeacherCourse,resetTeacherCourse,loadTeacherPreview} from './course.js?v=20261030-live1';
+import {teacherCourseHTML,loadTeacherCourse,resetTeacherCourse,loadTeacherPreview} from './course.js?v=20261221-reading1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=s=>new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const STORE='richmount-classroom-v1';
@@ -376,3 +376,4 @@ export function initClassroom(callbacks){
     }catch(err){teacher.error=err.message;callbacks.onChange?.();callbacks.toast?.(err.message);}
   });
 }
+
