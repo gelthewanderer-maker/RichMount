@@ -15,7 +15,7 @@ import {initCourse,coursePage,mountCourse,liveCourseContext,courseConnectionChan
 import {speakingAudioHTML,studentLibraryHTML,studentAudioHTML,uploadSpeakingRecording,stopClassAudio} from './audio.js?v=20261015-books1';
 import {readings,listenings,writingTasks,guides,speaking} from './data.js';
 import {checkGrammar,words} from './grammar.js';
-import {initClassroom,classroomPage,teacherPage,classroomSessionState,logoutClassroom,refreshWritingProgress,queueSubmission,cloudHistoryLabel,progressCloudHTML,studentName,studentId,isClassConnected,isTeacherSite,studentMaterialsPage,studentMaterialAccess,teacherMaterialAccess,classroomOrigin,ensureSpeakingSubmission,speakingSubmissionId,studentCourseRequest,teacherCourseRequest,courseSubmissionResult,courseSubmissionStatus,queueCourseSubmission,flushCourseSubmissions,teacherCourseStudents,openCourseInbox,queueBookSubmission} from './classroom.js?v=20261030-live1';
+import {initClassroom,classroomPage,teacherPage,classroomSessionState,winterBannerNames,logoutClassroom,refreshWritingProgress,queueSubmission,cloudHistoryLabel,progressCloudHTML,studentName,studentId,isClassConnected,isTeacherSite,studentMaterialsPage,studentMaterialAccess,teacherMaterialAccess,classroomOrigin,ensureSpeakingSubmission,speakingSubmissionId,studentCourseRequest,teacherCourseRequest,courseSubmissionResult,courseSubmissionStatus,queueCourseSubmission,flushCourseSubmissions,teacherCourseStudents,openCourseInbox,queueBookSubmission} from './classroom.js?v=20261221-banner1';
 import {materialsPage,initMaterials,mountMaterials,refreshMaterialsConnection,stopMaterialsMedia} from './materials.js?v=20261221-reading1';
 import {lessonMaterials} from './materials-data.js?v=20261012-coach1';
 import {vocabularyPage,initVocabulary} from './vocabulary.js?v=20261011-vocabulary2';
@@ -324,7 +324,10 @@ function liveStudentContext(){
  if(page==='speaking')return {page,phase:'working',words:words(state.speakingNotes)};
  return {page,phase:'viewing'};
 }
+function publishWinterNames(){document.dispatchEvent(new CustomEvent('richmount-winter-names',{detail:winterBannerNames()}));}
+document.addEventListener('richmount-winter-ready',publishWinterNames);
 function render(){
+  publishWinterNames();
   moveFloatingAudioHome();syncFloatingAudioOwner();
   syncAnswerOwner();syncWritingOwner();
   const session=classroomSessionState();document.querySelectorAll('[data-session-logout]').forEach(b=>{b.hidden=!session.connected;b.disabled=session.busy;b.textContent=session.busy?'Logging out…':'Log out';});
@@ -416,7 +419,7 @@ initWritingStudio({render,studentId,isTeacher:isTeacherSite,request:studentCours
 initCoaching({render,onTasksChanged:()=>{courseConnectionChanged(studentNotificationState().weekly?.window.key);if(['deliverables','progress','homework','mock'].includes(route)||route==='course'&&!location.hash.slice(1).split('/')[1])render();else{$('#studentTaskBar').innerHTML=studentTaskBarHTML();notifications.refresh();paintDailyLearning();}},studentId,studentName,isTeacher:isTeacherSite,request:studentCourseRequest,refresh:refreshWritingProgress,toast});
 const notifications=initStudentNotifications({getState:studentNotificationState,refresh:refreshStudentTasks,canAutoOpen:()=>!recording});
 initVocabulary({render,scope:()=>isTeacherSite()?'teacher':studentId(),storage:localStorage});
-initClassroom({teacherContent:teacherPractice,beforeLogout:async()=>{void endStudentLiveActivity();closeFloatingAudio();stopSpeech();stopRecording();save();await Promise.allSettled([answerSync.flush(),flushWritingDrafts()]);},onLoggedOut:()=>{state.name='';save();updateProfile();},onChange:()=>{const owner=studentId();if(lastAudioOwner!==owner){stopRecording();if(recordUrl){closeFloatingAudioSource(recordUrl);URL.revokeObjectURL(recordUrl);}recordBlob=null;recordUrl=null;recordOwner=owner;lastAudioOwner=owner;}liveConnectionChanged();refreshMaterialsConnection();courseConnectionChanged();guidedConnectionChanged();coachingConnectionChanged();weeklyConnectionChanged();attendanceConnectionChanged();if(refreshBookReaders())return;if(['home','deliverables','writing','lessons','course','homework','class','teacher','progress','materials','vocabulary','speaking','listening','mock'].includes(route)||(route==='mock'&&state.mock?.done))render();},onJoined:name=>{state.name=name;save();updateProfile();},history:()=>state.history,toast,uploadSpeakingDraft});
+initClassroom({teacherContent:teacherPractice,beforeLogout:async()=>{void endStudentLiveActivity();closeFloatingAudio();stopSpeech();stopRecording();save();await Promise.allSettled([answerSync.flush(),flushWritingDrafts()]);},onLoggedOut:()=>{state.name='';save();updateProfile();},onChange:()=>{publishWinterNames();const owner=studentId();if(lastAudioOwner!==owner){stopRecording();if(recordUrl){closeFloatingAudioSource(recordUrl);URL.revokeObjectURL(recordUrl);}recordBlob=null;recordUrl=null;recordOwner=owner;lastAudioOwner=owner;}liveConnectionChanged();refreshMaterialsConnection();courseConnectionChanged();guidedConnectionChanged();coachingConnectionChanged();weeklyConnectionChanged();attendanceConnectionChanged();if(refreshBookReaders())return;if(['home','deliverables','writing','lessons','course','homework','class','teacher','progress','materials','vocabulary','speaking','listening','mock'].includes(route)||(route==='mock'&&state.mock?.done))render();},onJoined:name=>{state.name=name;save();updateProfile();},history:()=>state.history,toast,uploadSpeakingDraft});
 initPractice();
 initGuidedLessons({render,studentId,studentName,studentRequest:studentCourseRequest,teacherRequest:teacherCourseRequest,toast});
 initCourse({render,studentId,studentName,answerSync,storage:localStorage,studentRequest:studentCourseRequest,teacherRequest:teacherCourseRequest,submissionResult:courseSubmissionResult,submissionStatus:courseSubmissionStatus,queueSubmission:queueCourseSubmission,flush:flushCourseSubmissions,teacherStudents:teacherCourseStudents,openInbox:openCourseInbox,materialAccess:studentMaterialAccess,origin:classroomOrigin,toast});
@@ -429,4 +432,5 @@ initMaterials({isConnected:isClassConnected,studentAccess:studentMaterialAccess,
 setInterval(paintDailyLearning,60000);
 document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)paintDailyLearning();});
 render();processExpiry();
+
 

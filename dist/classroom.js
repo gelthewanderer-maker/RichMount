@@ -101,6 +101,14 @@ export function studentMaterialsPage({listeningOnly=false}={}){
 }
 export function studentName(){return isTeacherSite()?'':client?.info().student?.name||'';}
 export function studentId(){return isTeacherSite()?'':client?.info().student?.id||'';}
+// Winter names are derived only from the already authenticated account/teacher
+// roster. Nothing is shipped in the public asset, sent to third parties, or
+// stored by the animation. Raymund is excluded, regardless of capitalization.
+export function winterBannerNames(){
+  if(loggingOut)return [];
+  const names=isTeacherSite()?(teacher.loggedIn?teacher.students.filter(s=>s.active!==0&&s.active!==false).map(s=>s.name):[]):isClassConnected()?[studentName()]:[];
+  return [...new Set(names.filter(n=>typeof n==='string'&&n.trim()&&!/raymund/i.test(n)).map(n=>n.trim().split(/\s+/)[0]))];
+}
 export function classroomSessionState(){return {teacher:isTeacherSite(),connected:isTeacherSite()?teacher.loggedIn:!!client?.info().student,busy:loggingOut};}
 export async function logoutClassroom(){
  if(loggingOut||!classroomSessionState().connected)return false;
@@ -376,4 +384,5 @@ export function initClassroom(callbacks){
     }catch(err){teacher.error=err.message;callbacks.onChange?.();callbacks.toast?.(err.message);}
   });
 }
+
 

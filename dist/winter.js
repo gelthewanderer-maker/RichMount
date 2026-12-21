@@ -9,6 +9,14 @@
   const snowCtx=canvas.getContext('2d'),paradeCtx=paradeCanvas.getContext('2d');
   if(!snowCtx||!paradeCtx)return;
   let ctx=snowCtx;
+  // This event contains only the names already authorized for this page.
+  // Guests (including signed-out accounts) receive a generic greeting.
+  let bannerNames=[], bannerEpoch=0;
+  document.addEventListener('richmount-winter-names',event=>{
+    const incoming=Array.isArray(event.detail)?event.detail:[];
+    const names=[...new Set(incoming.filter(n=>typeof n==='string'&&!/raymund/i.test(n)).map(n=>n.trim().slice(0,80)).filter(Boolean))];
+    if(names.join('\u0000')!==bannerNames.join('\u0000')){bannerNames=names;bannerEpoch=elapsed;}
+  });
   // Same-origin original photographic cutout, used for both classroom roles.
   // Keep the procedural parade as an offline/loading fallback.
   const realisticParade=new Image();
@@ -131,23 +139,57 @@
     for(const px of [-28,-14,0,14,28])circle(px,10,1.6,'#f9d883');
     ctx.restore();
   }
+  // A velvet, gold-edged Christmas pennant trails the sleigh on two cords.
+  // Keep it in the same clipped top strip as the reindeer.
+  function bannerWidth(){return Math.min(255,Math.max(162,paradeWidth*.48));}
+  function greeting(lap){return bannerNames.length?bannerNames[lap%bannerNames.length]:'Richmount';}
+  function banner(anchorX,anchorY,t,w,label){
+    const h=paradeHeight<100?49:58,gap=16,x=anchorX-gap-w;
+    const y=Math.max(4,Math.min(paradeHeight-h-10,paradeHeight*.50-h*.5+Math.sin(t*3)*1.6));
+    ctx.save();ctx.globalAlpha=1;
+    // Gold ropes are tied to the back of the sleigh; the small forked tail
+    // and subtle billow make the banner feel like fabric in the breeze.
+    line([[anchorX,anchorY],[x+w,y+8]],'#9a773d',1.7);
+    line([[anchorX,anchorY+5],[x+w,y+h-8]],'#c5a45e',1.7);
+    ctx.shadowColor='#48322444';ctx.shadowBlur=3;ctx.shadowOffsetY=2;
+    ctx.beginPath();ctx.moveTo(x+3,y+2);ctx.quadraticCurveTo(x+w*.53,y-3,x+w,y+2);
+    ctx.lineTo(x+w,y+h-2);ctx.quadraticCurveTo(x+w*.53,y+h+3,x+3,y+h-2);
+    ctx.lineTo(x+14,y+h*.5);ctx.closePath();
+    const fabric=ctx.createLinearGradient?ctx.createLinearGradient(x,y,x,y+h):null;
+    if(fabric?.addColorStop){fabric.addColorStop(0,'#b92f3f');fabric.addColorStop(.42,'#981c30');fabric.addColorStop(1,'#781426');}
+    ctx.fillStyle=fabric||'#981c30';ctx.fill();ctx.strokeStyle='#d5ae5d';ctx.lineWidth=2.2;ctx.stroke();
+    ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    line([[x+16,y+7],[x+w-6,y+7]],'#f1d79b',.85);
+    line([[x+16,y+h-7],[x+w-6,y+h-7]],'#f1d79b',.85);
+    const mid=x+w*.53;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#ffe6a4';ctx.font='bold '+(h<55?10:12)+'px Georgia,serif';
+    ctx.fillText('MERRY CHRISTMAS',mid,y+h*.29,w-36);
+    ctx.fillStyle='#fffdf4';ctx.font='bold '+Math.min(h<55?18:22,Math.max(13,(w-36)/Math.max(1,label.length*.58)))+'px Georgia,serif';
+    ctx.fillText(label,mid,y+h*.65,w-36);
+    for(const starX of [x+22,x+w-15]){const starY=y+h*.53;line([[starX-3,starY],[starX+3,starY]],'#ffe3a0',1.2);line([[starX,starY-3],[starX,starY+3]],'#ffe3a0',1.2);}
+    ctx.restore();
+  }
   function parade(t){
+    const clock=Math.max(0,t-bannerEpoch)+1.8,bw=bannerWidth(),gap=24;
     if(realisticParade.complete&&realisticParade.naturalWidth>0){
       const spriteH=Math.max(1,paradeHeight-16),spriteW=spriteH*realisticParade.naturalWidth/realisticParade.naturalHeight;
-      const speed=paradeWidth<540?69:98,travel=(paradeWidth+spriteW+24)/speed;
-      const cycle=t%(travel+3.2);if(cycle>travel)return;
+      const speed=paradeWidth<540?62:92,travel=(paradeWidth+spriteW+bw+gap+24)/speed,period=travel+2.2;
+      const cycle=clock%period;if(cycle>travel)return;
       const x=-spriteW-12+cycle*speed,y=3+Math.sin(t*7.1)*1.7;
+      banner(x+spriteW*.025,y+spriteH*.55,t,bw,greeting(Math.floor(clock/period)));
       ctx.save();ctx.translate(x+spriteW*.5,y+spriteH*.5);ctx.rotate(Math.sin(t*3.2)*.009);
       ctx.drawImage(realisticParade,-spriteW*.5,-spriteH*.5,spriteW,spriteH);
       ctx.restore();return;
     }
     const scale=paradeWidth<540?.56:paradeWidth<850?.65:.73;
-    const span=355*scale,speed=paradeWidth<540?66:99;
-    const travel=(paradeWidth+span+65)/speed,period=travel+3.5,cycle=t%period;
+    const span=355*scale,speed=paradeWidth<540?62:92;
+    const travel=(paradeWidth+span+bw+gap+65)/speed,period=travel+2.2,cycle=clock%period;
     if(cycle>travel)return;
     const x=-span+55+cycle*speed;
     // The whole sleigh/antler silhouette stays inside the top strip.
     const y=paradeHeight*.60+Math.sin(t*.8)*1.6;
+    banner(x-56*scale,y-7*scale,t,bw,greeting(Math.floor(clock/period)));
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha=.99;
     const step=t*8.2;
     line([[38,-8],[75,-4],[130,-3],[207,-3],[285,-3]],'#be9552',1.8);
@@ -180,5 +222,7 @@
   addEventListener('beforeprint',()=>{printPause=true;sync();});
   addEventListener('afterprint',()=>{printPause=false;sync();});
   sync();
+  document.dispatchEvent(new Event('richmount-winter-ready'));
 })();
+
 
