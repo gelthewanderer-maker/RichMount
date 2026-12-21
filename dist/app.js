@@ -324,7 +324,7 @@ function liveStudentContext(){
  if(page==='speaking')return {page,phase:'working',words:words(state.speakingNotes)};
  return {page,phase:'viewing'};
 }
-function publishWinterNames(){document.dispatchEvent(new CustomEvent('richmount-winter-names',{detail:winterBannerNames()}));}
+function publishWinterNames(){if(typeof CustomEvent==='function'&&typeof winterBannerNames==='function'&&typeof document.dispatchEvent==='function')document.dispatchEvent(new CustomEvent('richmount-winter-names',{detail:winterBannerNames()}));}
 document.addEventListener('richmount-winter-ready',publishWinterNames);
 function render(){
   publishWinterNames();
