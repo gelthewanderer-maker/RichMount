@@ -1,3 +1,4 @@
+import {openFloatingAudio,floatingAudioOwner} from './floating-audio.js?v=20261015-books1';
 import {practicePacks} from './practice-data.js?v=20261218';
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
@@ -76,7 +77,10 @@ function initPractice(){
  root.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-practice-action="retry"]');if(!b)return;
   const player=b.closest('section')?.querySelector('audio[data-practice-audio]'),status=document.querySelector('[data-practice-audio-status]');if(!player||!status)return;
-  player.load();status.textContent='Reloading the Richmount recording. Tap play when ready.';
+  status.textContent='Reloading the Richmount recording…';
+  const url=player.currentSrc||player.src;
+  if(openFloatingAudio({url,title:player.getAttribute('aria-label')||'Richmount practice recording',owner:floatingAudioOwner(),autoplay:true,reload:true,originElement:b})){player.pause();status.textContent='Recording reopened in the floating player. Use Play or Replay there.';}
+  else{player.load();player.play().catch(()=>{status.textContent='Tap Play to start the recording.';});}
  });
  root.addEventListener('error',ev=>{
   if(!ev.target.matches?.('audio[data-practice-audio]'))return;
@@ -89,3 +93,4 @@ function initPractice(){
  window.addEventListener('hashchange',stopPracticeAudio);
 }
 export {practicePage,practiceShortcut,practiceLink,initPractice,stopPracticeAudio,printSheetCard,mockAnswerLink,weekAnswerLink};
+

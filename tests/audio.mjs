@@ -25,6 +25,26 @@ async function request(path,{method='GET',code,json,bytes,origin='https://teache
 }
 try{
   assert.equal((await request('/api/teacher/audio-library')).status,401);
+  // Public original weekly practice audio is available without login and
+  // responds to native mobile/desktop media byte-range and HEAD requests.
+  for(let week=1;week<=20;week++){
+    const path='/practice-assets/week-'+String(week).padStart(2,'0')+'.mp3';
+    const original=readFileSync(new URL('../dist'+path,import.meta.url));
+    const head=await request(path,{method:'HEAD'});
+    assert.equal(head.status,200);assert.equal(head.response.headers.get('content-type'),'audio/mpeg');
+    assert.equal(head.response.headers.get('accept-ranges'),'bytes');
+    assert.equal(Number(head.response.headers.get('content-length')),original.length);
+    const partial=await request(path,{headers:{Range:'bytes=0-127'}});
+    assert.equal(partial.status,206);
+    assert.equal(partial.response.headers.get('content-range'),'bytes 0-127/'+original.length);
+    assert.deepEqual(partial.value,original.subarray(0,128));
+  }
+  const firstWeek='/practice-assets/week-01.mp3';
+  const suffix=await request(firstWeek,{headers:{Range:'bytes=-32'}});
+  assert.equal(suffix.status,206);assert.equal(suffix.value.length,32);
+  const invalidRange=await request(firstWeek,{headers:{Range:'bytes=999999999-'}});
+  assert.equal(invalidRange.status,416);assert.match(invalidRange.response.headers.get('content-range'),/^bytes \*\/\d+$/);
+
   const login=await request('/api/teacher/login',{method:'POST',json:{password:'Only-a-test-teacher-password'}});cookie=login.response.headers.get('set-cookie').split(';')[0];
   await request('/api/teacher/students',{method:'POST',json:{names:['Student A','Student B']}});
   const [a,b]=(await request('/api/teacher/students')).value.students;
@@ -89,3 +109,4 @@ try{
     assert.equal(uiPlayer.innerHTML.includes('controlslist="nodownload"'),role==='student');
   }
 }finally{globalThis.document=previousDocument;}
+

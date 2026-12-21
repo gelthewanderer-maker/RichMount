@@ -44,6 +44,21 @@ click('play');assert.equal(media.paused,true);click('play');await tick();assert.
 click('minimize');assert.equal(panel.querySelector('#floatingAudioControls').hidden,true);assert.equal(button('minimize').getAttribute('aria-expanded'),'false');assert.equal(media.paused,false,'Minimizing controls keeps audio playing.');click('minimize');assert.equal(panel.querySelector('#floatingAudioControls').hidden,false);
 modal=new Element('dialog',doc);modal.open=true;doc.body.append(modal);placeFloatingAudio();assert.equal(panel.parentNode,modal);assert.equal(media.parentNode,doc.body,'Full-page reader moves only controls, never the active media.');media.currentTime=60;modal.open=false;doc.fire('close',{target:modal});assert.equal(panel.parentNode,doc.body);assert.equal(media.currentTime,60);assert.equal(media.paused,false);
 const inline=doc.createElement('audio');inline.src='blob:https://student.test/speaking-1';inline.currentTime=12;app.append(inline);inline.play();await tick();media.metadata(90);assert.equal(inline.hidden,true);assert.equal(inline.paused,true);assert.equal(controller.state().url,inline.src);assert.equal(media.currentTime,12);assert.ok(app.querySelector('button'),'A recording preview can reopen the floating player.');closeFloatingAudioSource(inline.src);assert.equal(panel.hidden,true);assert.equal(media.src,'');assert.equal(inline.src,'blob:https://student.test/speaking-1','Closing playback does not delete the recording.');
+// The same public MP3 path is accepted on either app's origin, without
+// broadening the allowlist to arbitrary or external audio URLs.
+const weekly='https://student.test/practice-assets/week-01.mp3';
+for(let n=1;n<=20;n++){
+ const url='https://student.test/practice-assets/week-'+String(n).padStart(2,'0')+'.mp3';
+ assert.ok(openFloatingAudio({url,owner:actor}),'Every weekly recording is playable');
+}
+controller.close();
+const practiceInline=doc.createElement('audio');practiceInline.src=weekly;app.append(practiceInline);practiceInline.play();await tick();media.metadata(60);
+assert.equal(practiceInline.hidden,true);assert.equal(controller.state().url,weekly);assert.equal(controller.state().playing,true);
+const publicLoads=media.loads;media.currentTime=12;media.fire('error');await tick();media.metadata(60);
+assert.ok(media.loads>publicLoads);assert.equal(media.currentTime,12);assert.equal(media.paused,false,'Public recording retries without obtaining a private ticket');
+const retryLoads=media.loads;assert.ok(openFloatingAudio({url:weekly,owner:actor,autoplay:true,reload:true}));await tick();assert.ok(media.loads>retryLoads);assert.equal(media.currentTime,0);
+controller.close();
+for(const url of ['https://untrusted.test/practice-assets/week-01.mp3','https://teacher.test/practice-assets/week-01.mp3','https://student.test/practice-assets/week-00.mp3','https://student.test/practice-assets/week-21.mp3','https://student.test/other-audio.mp3','https://student.test/practice-assets/private.mp3'])assert.throws(()=>openFloatingAudio({url}),/cannot be played/);
 const invalid=doc.createElement('audio');invalid.src='https://untrusted.test/file.mp3';app.append(invalid);invalid.play();await tick();assert.equal(invalid.paused,true);assert.equal(invalid.hidden,false);assert.match(toast,/cannot be played/);assert.equal(panel.hidden,true);
 for(const url of ['https://evil.test/api/audio/file/x','https://teacher.test/private-page','javascript:alert(1)','blob:https://evil.test/x'])assert.throws(()=>openFloatingAudio({url}),/cannot be played/);
 assert.equal(openFloatingAudio({url:a,owner:'student:b'}),false,'A stale access response cannot play under another learner.');openFloatingAudio({url:b,owner:actor,autoplay:true});media.metadata();await tick();const video=new Element('video',doc);video.pause=()=>{video.paused=true;};app.append(video);doc.fire('play',{target:video});assert.equal(media.paused,true,'A video and floating recording do not play over each other.');
@@ -54,3 +69,4 @@ const rejected=pending();openFloatingAudio({url:a,owner:actor});media.nextPlay=r
 actor='student:b';syncFloatingAudioOwner();assert.equal(panel.hidden,true);assert.equal(media.src,'');assert.equal(floatingAudioOwner(),actor);actor='teacher';openFloatingAudio({url:a,owner:actor,autoplay:true});await tick();actor='teacher:out';syncFloatingAudioOwner();assert.equal(panel.hidden,true,'Logout clears teacher media access.');
 assert.ok(!panel.innerHTML.includes('<a '));assert.equal(media.getAttribute('controlslist'),'nodownload');
 console.log('Floating audio passed: persistent media identity across pages/readers, speaking previews, play/pause/replay/seeking, minimising, single-stream playback, source restrictions, access renewal, stale response isolation, and logout cleanup.');
+

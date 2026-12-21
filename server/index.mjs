@@ -386,10 +386,30 @@ export function createClassroomServer(config){
       if(!['GET','HEAD'].includes(method))fail(405,'Use GET to open the studio.');
       const relative=decodeURIComponent(pathname==='/'?'/index.html':pathname),file=path.resolve(root,'.'+relative);
       if(!file.startsWith(root)||relative.includes('\0'))fail(404,'Page not found.');
-      const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+      const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.mp3':'audio/mpeg','.pdf':'application/pdf','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
       let bytes;try{bytes=await readFile(file);}catch{fail(404,'Page not found.');}
       if(path.extname(file)==='.html')bytes=Buffer.from(appHTMLForRole(bytes.toString('utf8'),true));
-      res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; connect-src 'self' https://*.onrender.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; media-src 'self' blob: https://richmount-ielts-classroom.onrender.com; frame-src 'self' https://richmount-ielts-classroom.onrender.com; script-src 'self'; worker-src 'self'; frame-ancestors 'none'"});res.end(method==='HEAD'?undefined:bytes);
+      const headers={'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; connect-src 'self' https://*.onrender.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; media-src 'self' blob: https://richmount-ielts-classroom.onrender.com; frame-src 'self' https://richmount-ielts-classroom.onrender.com; script-src 'self'; worker-src 'self'; frame-ancestors 'none'"};
+      // Seekable, correctly typed public weekly MP3, including iOS/Safari byte
+      // range requests. Private API media still uses its signed-ticket stream.
+      let status=200;
+      if(/^\/practice-assets\/week-(?:0[1-9]|1[0-9]|20)\.mp3$/.test(pathname)){
+        const length=bytes.length;headers['Accept-Ranges']='bytes';
+        if(req.headers.range&&!req.headers['if-range']){
+          const match=/^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range));
+          let start=0,end=length-1;
+          if(match&&(match[1]||match[2])){
+            if(match[1]){start=Number(match[1]);if(match[2])end=Math.min(end,Number(match[2]));}
+            else start=Math.max(0,length-Number(match[2]));
+          }
+          if(!match||!match[1]&&!match[2]||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=length||start>end||start<0){
+            res.writeHead(416,{...headers,'Content-Range':'bytes */'+length,'Content-Length':0});res.end();return;
+          }
+          status=206;headers['Content-Range']='bytes '+start+'-'+end+'/'+length;bytes=bytes.subarray(start,end+1);
+        }
+      }
+      headers['Content-Length']=bytes.length;
+      res.writeHead(status,headers);res.end(method==='HEAD'?undefined:bytes);
     }catch(error){
       if(res.headersSent){res.destroy();return;}
       const expected=error instanceof HttpError||error instanceof AttachmentError||error instanceof MaterialError||error instanceof AudioError||error instanceof CourseError||error instanceof WritingError||error instanceof AttendanceError||error instanceof BookError||error instanceof DraftError;
@@ -404,3 +424,4 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const server=createClassroomServer({appOrigin,allowedOrigins:['https://richmount-ielts.onrender.com'],storeUrl:process.env.CLASSROOM_STORE_URL,siteToken:process.env.CLASSROOM_STORE_TOKEN,storeKey:process.env.STORE_API_KEY,passwordHash:process.env.TEACHER_PASSWORD_HASH,sessionSecret:process.env.TEACHER_SESSION_SECRET,encryptionKey:process.env.CLASSROOM_ENCRYPTION_KEY,feedbackJobKey:process.env.RICHMOUNT_FEEDBACK_JOB_KEY,feedbackSchedulerEnabled:process.env.RICHMOUNT_FEEDBACK_SCHEDULER_ENABLED==='true'});
   server.listen(Number(process.env.PORT)||10000,'0.0.0.0',()=>console.log('Richmount classroom is ready.'));
 }
+
