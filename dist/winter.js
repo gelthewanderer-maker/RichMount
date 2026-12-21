@@ -1,4 +1,4 @@
-/* Richmount seasonal artwork, rendered procedurally. No libraries, network requests,
+/* Richmount seasonal artwork, rendered procedurally. No external libraries or requests,
    private data or hit targets. Motion pauses in background tabs. */
 (()=>{
   'use strict';
@@ -9,6 +9,10 @@
   const snowCtx=canvas.getContext('2d'),paradeCtx=paradeCanvas.getContext('2d');
   if(!snowCtx||!paradeCtx)return;
   let ctx=snowCtx;
+  // Same-origin original photographic cutout, used for both classroom roles.
+  // Keep the procedural parade as an offline/loading fallback.
+  const realisticParade=new Image();
+  realisticParade.src='assets/winter-santa-real.png?v=20261221-snow3';
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const key='richmount-winter-effects-v1';
   function winterSeason(){
@@ -128,6 +132,15 @@
     ctx.restore();
   }
   function parade(t){
+    if(realisticParade.complete&&realisticParade.naturalWidth>0){
+      const spriteH=Math.max(1,paradeHeight-16),spriteW=spriteH*realisticParade.naturalWidth/realisticParade.naturalHeight;
+      const speed=paradeWidth<540?69:98,travel=(paradeWidth+spriteW+24)/speed;
+      const cycle=t%(travel+3.2);if(cycle>travel)return;
+      const x=-spriteW-12+cycle*speed,y=3+Math.sin(t*7.1)*1.7;
+      ctx.save();ctx.translate(x+spriteW*.5,y+spriteH*.5);ctx.rotate(Math.sin(t*3.2)*.009);
+      ctx.drawImage(realisticParade,-spriteW*.5,-spriteH*.5,spriteW,spriteH);
+      ctx.restore();return;
+    }
     const scale=paradeWidth<540?.56:paradeWidth<850?.65:.73;
     const span=355*scale,speed=paradeWidth<540?66:99;
     const travel=(paradeWidth+span+65)/speed,period=travel+3.5,cycle=t%period;
@@ -168,3 +181,4 @@
   addEventListener('afterprint',()=>{printPause=false;sync();});
   sync();
 })();
+
