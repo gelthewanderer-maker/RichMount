@@ -27,8 +27,8 @@ try{
   assert.equal((await request('/api/teacher/audio-library')).status,401);
   // Public original weekly practice audio is available without login and
   // responds to native mobile/desktop media byte-range and HEAD requests.
-  for(let week=1;week<=20;week++){
-    const path='/practice-assets/week-'+String(week).padStart(2,'0')+'.mp3';
+  for(const asset of [...Array.from({length:20},(_,i)=>'week-'+String(i+1).padStart(2,'0')),'week-01-dialogue']){
+    const path='/practice-assets/'+asset+'.mp3';
     const original=readFileSync(new URL('../dist'+path,import.meta.url));
     const head=await request(path,{method:'HEAD'});
     assert.equal(head.status,200);assert.equal(head.response.headers.get('content-type'),'audio/mpeg');

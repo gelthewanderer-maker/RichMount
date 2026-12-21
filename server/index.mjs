@@ -393,7 +393,7 @@ export function createClassroomServer(config){
       // Seekable, correctly typed public weekly MP3, including iOS/Safari byte
       // range requests. Private API media still uses its signed-ticket stream.
       let status=200;
-      if(/^\/practice-assets\/week-(?:0[1-9]|1[0-9]|20)\.mp3$/.test(pathname)){
+      if(/^\/practice-assets\/week-(?:0[1-9]|1[0-9]|20|01-dialogue)\.mp3$/.test(pathname)){
         const length=bytes.length;headers['Accept-Ranges']='bytes';
         if(req.headers.range&&!req.headers['if-range']){
           const match=/^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range));

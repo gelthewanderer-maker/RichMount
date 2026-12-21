@@ -20,7 +20,7 @@ export function initFloatingAudio({doc=document,win=window,scope=()=>'',origin=(
  // app. They need neither a class ticket nor permission to access private files.
  function publicPracticeAudio(src){
   const url=new URL(src,win.location.origin);
-  return ['http:','https:'].includes(url.protocol)&&url.origin===win.location.origin&&!url.username&&!url.password&&/^\/practice-assets\/week-(?:0[1-9]|1[0-9]|20)\.mp3$/.test(url.pathname);
+  return ['http:','https:'].includes(url.protocol)&&url.origin===win.location.origin&&!url.username&&!url.password&&/^\/practice-assets\/week-(?:0[1-9]|1[0-9]|20|01-dialogue)\.mp3$/.test(url.pathname);
  }
  function sourceKey(src){const url=new URL(src,win.location.origin),allowed=['https:','http:','blob:'].includes(url.protocol),trusted=url.protocol==='blob:'?url.origin===win.location.origin:publicPracticeAudio(src)||[win.location.origin,origin()].includes(url.origin)&&/^\/api\/(materials|audio)\/file\//.test(url.pathname);if(!allowed||!trusted||url.username||url.password)throw new Error('This recording cannot be played here.');return url.protocol==='blob:'?src:url.origin+url.pathname;}
  async function start(){sync();if(!item)return;const original=item,version=generation;message='';wantedPlaying=true;try{if(media.error&&publicPracticeAudio(original.url)){pendingSeek=media.currentTime||0;media.load();}await media.play();}catch(error){if(version!==generation||item!==original)return;wantedPlaying=false;message=error?.name==='NotAllowedError'||!media.error?'Press Play to start the recording.':publicPracticeAudio(original.url)?'Recording could not load. Choose Reload audio in the lesson.':'Playback interrupted. Reopen the recording to refresh access.';}if(version===generation&&item===original)paint();}

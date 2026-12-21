@@ -20,6 +20,13 @@ for(let i=1;i<=20;i++){
   else assert.ok(header.subarray(0,3).toString()==='ID3'||header[0]===255);
  }
  assert.match(html,/audio controls/);
+ if(i===1){
+  assert.match(html,/week-01-dialogue\.mp3/);
+  assert.match(html,/Reload conversation/);
+  assert.match(html,/review conversation transcript/i);
+  assert.ok(statSync(new URL('../dist/practice-assets/week-01-dialogue.mp3',import.meta.url)).size>1000);
+ }else{assert.doesNotMatch(html,/week-01-dialogue\.mp3/);}
+
  const sheetPath='week-'+String(i).padStart(2,'0')+'-answer-sheets.pdf';
  assert.match(html,new RegExp('/print-sheets/'+sheetPath));
  assert.match(weekAnswerLink(i),/download=/);
@@ -38,3 +45,4 @@ for(const file of ['listening-answer-sheet.pdf','reading-answer-sheet.pdf','writ
 }
 for(let i=1;i<=8;i++)assert.match(mockAnswerLink(i),/download=/);
 console.log('Passed: 20 original practice lessons, all four skills, discussion, exact-key activities, and student/teacher navigation.');
+
