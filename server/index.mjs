@@ -1,3 +1,4 @@
+import {createChat} from './chat.mjs';
 import {validateLiveActivity,liveOverview,livePreview} from './live.mjs';
 import {answerKey,validateAnswers,publicAnswers} from './answer-drafts.mjs';
 import {AttachmentError,readAttachment,attachmentStorage,streamAttachment} from './attachments.mjs';
@@ -60,6 +61,7 @@ export function createClassroomServer(config){
     let length=0;const chunks=[];for await(const chunk of req){length+=chunk.length;if(length>180000)fail(413,'This submission is too large.');chunks.push(chunk);}
     try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{fail(400,'The submitted information is invalid.');}
   }
+  const chat=createChat({store,fail,clock,liveOverview});
   function rate(req,key,max=60){
     const ip=req.socket.remoteAddress||'unknown',now=Date.now(),k=ip+':'+key;
     if(limits.size>2000)for(const [old,v] of limits)if(v.until<now)limits.delete(old);
@@ -136,6 +138,9 @@ export function createClassroomServer(config){
       if(pathname==='/api/teacher/logout'&&method==='POST'){res.setHeader('Set-Cookie',sessionCookie(''));json(res,200,{signedOut:true});return;}
       if(pathname.startsWith('/api/teacher/')){
         await teacher(req);
+        if(pathname==='/api/teacher/chat'&&method==='POST'){
+          rate(req,'teacher-chat',180);json(res,200,await chat(null,await body(req)));return;
+        }
         if(pathname==='/api/teacher/live'&&method==='GET'){const result=await store('live:roster');json(res,200,{students:liveOverview(result.rows,clock()),serverTime:new Date(clock()).toISOString()});return;}
         const liveStudent=pathname.match(/^\/api\/teacher\/live\/([^/]+)$/);
         if(liveStudent&&method==='GET'){
@@ -285,6 +290,11 @@ export function createClassroomServer(config){
         fail(404,'This teacher page was not found.');
       }
       if(pathname.startsWith('/api/student/')){
+        if(pathname==='/api/student/chat'&&method==='POST'){
+          rate(req,'chat-read',1200);const user=await student(req),data=await body(req);
+          if(data?.action==='send')rate(req,'chat-send:'+user.id,30);
+          json(res,200,await chat(user.id,data));return;
+        }
         rate(req,'student-api',120);const learner=await student(req);
         if(pathname==='/api/student/me'&&method==='GET'){json(res,200,{student:{...publicStudent(learner),passwordChangeRequired:!learner.credentials?.password_hash}});return;}
         if(pathname==='/api/student/password'&&method==='POST'){
